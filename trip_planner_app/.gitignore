@@ -1,0 +1,7 @@
+.dart_tool/
+.flutter-plugins*
+.idea/
+*.iml
+build/
+coverage/
+.DS_Store
