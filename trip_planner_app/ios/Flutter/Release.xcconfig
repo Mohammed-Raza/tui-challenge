@@ -1,2 +1,4 @@
-#include? "Pods/Target Support Files/Pods-Runner/Pods-Runner.release.xcconfig"
 #include "Generated.xcconfig"
+
+// Let Xcode scan Runner for App Intents even without a direct framework link.
+LM_FORCE_LINK_GENERATION = YES

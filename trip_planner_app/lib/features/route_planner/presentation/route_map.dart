@@ -76,8 +76,16 @@ class RouteMap extends StatefulWidget {
 }
 
 class _RouteMapState extends State<RouteMap> {
+  var controller = MapController();
   bool failed = false;
   int attempt = 0;
+
+  @override
+  void dispose() {
+    controller.dispose();
+    super.dispose();
+  }
+
   void fail(int generation) {
     if (!mounted || generation != attempt || failed) return;
     reportFailure(const Failure(Operation.map, Problem.offline));
@@ -97,6 +105,7 @@ class _RouteMapState extends State<RouteMap> {
     final generation = attempt;
     return FlutterMap(
       key: ValueKey(attempt),
+      mapController: controller,
       options: MapOptions(
         initialCenter: camera.center,
         initialZoom: camera.zoom,
@@ -143,7 +152,15 @@ class _RouteMapState extends State<RouteMap> {
     Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text('Route map', style: heading),
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 8,
+          children: [
+            const Text('Route map', style: heading),
+            if (!failed) _ZoomControls(controller),
+          ],
+        ),
         gap,
         SizedBox(
           height: 300,
@@ -163,6 +180,10 @@ class _RouteMapState extends State<RouteMap> {
                       );
                     } catch (error, trace) {
                       reportUnexpected(error, trace);
+                      final generation = attempt;
+                      WidgetsBinding.instance.addPostFrameCallback(
+                        (_) => fail(generation),
+                      );
                     }
                   }
                   return Center(
@@ -175,6 +196,8 @@ class _RouteMapState extends State<RouteMap> {
                         ),
                         TextButton(
                           onPressed: () => setState(() {
+                            controller.dispose();
+                            controller = MapController();
                             failed = false;
                             attempt++;
                           }),
@@ -211,5 +234,49 @@ class _RouteMapState extends State<RouteMap> {
         ),
       ],
     ),
+  );
+}
+
+class _ZoomControls extends StatelessWidget {
+  const _ZoomControls(this.controller);
+  final MapController controller;
+
+  void zoom(double step) {
+    final camera = controller.camera;
+    controller.move(camera.center, camera.clampZoom(camera.zoom + step));
+  }
+
+  @override
+  Widget build(BuildContext context) => StreamBuilder<MapEvent>(
+    stream: controller.mapEventStream,
+    builder: (context, snapshot) {
+      final camera = snapshot.data?.camera;
+      return Material(
+        color: soft,
+        shape: const StadiumBorder(),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            IconButton(
+              tooltip: 'Zoom out',
+              icon: const Icon(Icons.remove),
+              disabledColor: Colors.black38,
+              onPressed: camera == null || camera.zoom == camera.minZoom
+                  ? null
+                  : () => zoom(-1),
+            ),
+            const SizedBox(height: 22, child: VerticalDivider(width: 1)),
+            IconButton(
+              tooltip: 'Zoom in',
+              icon: const Icon(Icons.add),
+              disabledColor: Colors.black38,
+              onPressed: camera == null || camera.zoom == camera.maxZoom
+                  ? null
+                  : () => zoom(1),
+            ),
+          ],
+        ),
+      );
+    },
   );
 }

@@ -138,6 +138,10 @@ void main() {
     expect(flights.calls, 1);
     expect(b.state.to, 'Alpha');
   });
+  bool zoomEnabled(WidgetTester t, IconData icon) =>
+      t.widget<IconButton>(find.widgetWithIcon(IconButton, icon)).onPressed !=
+      null;
+
   testWidgets('map initialization failure and map-only retry', (t) async {
     var broken = true;
     final b = await render(
@@ -151,13 +155,72 @@ void main() {
       ..add(DepartureChanged('Alpha'))
       ..add(DestinationChanged('Beta'));
     await t.pumpAndSettle();
-    expect(find.text('50'), findsOneWidget);
+    expect(find.text(r'$50'), findsOneWidget);
+    expect(find.byTooltip('Zoom in'), findsNothing);
     broken = false;
     await t.ensureVisible(find.text('Retry map'));
     await t.pumpAndSettle();
     await t.tap(find.text('Retry map'));
     await t.pumpAndSettle();
     expect(find.byType(MarkerLayer), findsOneWidget);
+    expect(zoomEnabled(t, Icons.add), isTrue);
+  });
+  testWidgets('zoom buttons preserve the center and respect map limits', (
+    t,
+  ) async {
+    final b = await render(t);
+    b
+      ..add(DepartureChanged('Alpha'))
+      ..add(DestinationChanged('Beta'));
+    await t.pumpAndSettle();
+    await t.ensureVisible(find.byType(RouteMap));
+    await t.pumpAndSettle();
+    final controller = t
+        .widget<FlutterMap>(find.byType(FlutterMap))
+        .mapController!;
+    final zoomIn = find.byTooltip('Zoom in');
+    final zoomOut = find.byTooltip('Zoom out');
+    final start = controller.camera;
+    await t.tap(zoomIn);
+    await t.pumpAndSettle();
+    expect(controller.camera.zoom, closeTo(start.zoom + 1, 1e-8));
+    expect(controller.camera.center, start.center);
+    await t.tap(zoomOut);
+    await t.pumpAndSettle();
+    expect(controller.camera.zoom, closeTo(start.zoom, 1e-8));
+
+    final focus = t.getCenter(find.byType(FlutterMap));
+    final left = await t.startGesture(focus - const Offset(30, 0));
+    final right = await t.startGesture(focus + const Offset(30, 0));
+    for (var i = 0; i < 5; i++) {
+      await left.moveBy(const Offset(-10, 0));
+      await right.moveBy(const Offset(10, 0));
+      await t.pump(const Duration(milliseconds: 30));
+    }
+    await left.up();
+    await right.up();
+    await t.pumpAndSettle();
+    final pinched = controller.camera.zoom;
+    expect(pinched, greaterThan(start.zoom));
+    await t.tap(zoomIn);
+    await t.pumpAndSettle();
+    expect(controller.camera.zoom, closeTo(pinched + 1, 1e-8));
+
+    const center = LatLng(10, 20);
+    controller.move(center, 17.75);
+    await t.pumpAndSettle();
+    await t.tap(zoomIn);
+    await t.pumpAndSettle();
+    expect(controller.camera.zoom, 18);
+    expect(controller.camera.center, center);
+    expect(zoomEnabled(t, Icons.add), isFalse);
+    controller.move(center, 0.25);
+    await t.pumpAndSettle();
+    await t.tap(zoomOut);
+    await t.pumpAndSettle();
+    expect(controller.camera.zoom, 0);
+    expect(zoomEnabled(t, Icons.remove), isFalse);
+    expect(zoomEnabled(t, Icons.add), isTrue);
   });
   testWidgets('denied service shows setup guidance, catalog stays tappable', (
     t,
@@ -202,9 +265,9 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.text('Alpha').last);
     await t.pumpAndSettle();
-    expect(find.text('50'), findsOneWidget);
-    expect(find.text('20'), findsOneWidget);
-    expect(find.text('30'), findsOneWidget);
+    expect(find.text(r'$50'), findsOneWidget);
+    expect(find.text(r'$20'), findsOneWidget);
+    expect(find.text(r'$30'), findsOneWidget);
     expect(t.widget<MarkerLayer>(find.byType(MarkerLayer)).markers.length, 3);
     expect(
       t.widget<PolylineLayer>(find.byType(PolylineLayer)).polylines.length,
@@ -220,7 +283,7 @@ void main() {
     await t.pumpAndSettle();
     await t.enterText(find.byType(TextField).last, 'unknown');
     await t.pumpAndSettle();
-    expect(find.text('50'), findsNothing);
+    expect(find.text(r'$50'), findsNothing);
     expect(find.text('No matching cities'), findsOneWidget);
   });
   testWidgets('failed pull preserves selection, inline retry updates fare', (
@@ -237,11 +300,11 @@ void main() {
     await t.drag(find.text('Plan your trip'), const Offset(0, 420));
     await t.pumpAndSettle();
     expect(find.textContaining('outdated'), findsOneWidget);
-    expect(find.text('20'), findsNWidgets(2));
-    repo.next = () async => [flight('Alpha', 'Beta', 35)];
+    expect(find.text(r'$20'), findsNWidgets(2));
+    repo.next = () async => [flight('Alpha', 'Beta', 35.5)];
     await t.tap(find.text('Retry'));
     await t.pumpAndSettle();
-    expect(find.text('35'), findsNWidgets(2));
+    expect(find.text(r'$35.50'), findsNWidgets(2));
   });
   for (final error in {
     Problem.setup: 'Set API_BASE_URL',
@@ -365,7 +428,7 @@ void main() {
         ..add(DepartureChanged(long))
         ..add(DestinationChanged('Beta'));
       await t.pumpAndSettle();
-      expect(find.text('123456.78'), findsWidgets);
+      expect(find.text(r'$123456.78'), findsNWidgets(2));
       expect(t.takeException(), isNull);
     });
   }

@@ -13,10 +13,16 @@ import 'features/route_planner/domain/routes.dart';
 import 'features/route_planner/presentation/planner.dart';
 import 'features/route_planner/presentation/screen.dart';
 
-const baseUrl = String.fromEnvironment(
-  'API_BASE_URL',
-  defaultValue: 'http://localhost:8000',
-);
+String get baseUrl {
+  if (const bool.hasEnvironment('API_BASE_URL')) {
+    return const String.fromEnvironment('API_BASE_URL');
+  }
+  // The Android emulator exposes the development machine's loopback here.
+  return !kIsWeb && defaultTargetPlatform == TargetPlatform.android
+      ? 'http://10.0.2.2:8000'
+      : 'http://localhost:8000';
+}
+
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   Bloc.observer = Diagnostics();

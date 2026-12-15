@@ -75,7 +75,9 @@ void main() {
 
     await choose(0, 'London');
     await choose(1, 'Cape Town');
-    expect(find.text('520'), findsOneWidget);
+    for (final fare in [r'$520', r'$220', r'$100', r'$200']) {
+      expect(find.text(fare), findsOneWidget);
+    }
     expect(t.widget<MarkerLayer>(find.byType(MarkerLayer)).markers.length, 4);
     expect(
       t.widget<PolylineLayer>(find.byType(PolylineLayer)).polylines.length,
@@ -94,6 +96,17 @@ void main() {
       'real tile image',
     );
     expect(find.text('Retry image'), findsNothing);
+    final controller = t
+        .widget<FlutterMap>(find.byType(FlutterMap))
+        .mapController!;
+    final initialZoom = controller.camera.zoom;
+    await t.ensureVisible(find.byTooltip('Zoom in'));
+    await t.tap(find.byTooltip('Zoom in'));
+    await t.pumpAndSettle();
+    expect(controller.camera.zoom, closeTo(initialZoom + 1, 1e-8));
+    await t.tap(find.byTooltip('Zoom out'));
+    await t.pumpAndSettle();
+    expect(controller.camera.zoom, closeTo(initialZoom, 1e-8));
     for (final (from, to, total) in [
       ('London', 'Tokyo', '220'),
       ('Tokyo', 'London', '200'),

@@ -1,3 +1,4 @@
+import 'package:decimal/decimal.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -49,6 +50,9 @@ class Results extends StatelessWidget {
       );
 }
 
+String _dollars(Decimal amount) =>
+    '\$${amount.scale == 1 ? amount.toStringAsFixed(2) : amount}';
+
 class _Timeline extends StatelessWidget {
   const _Timeline(this.trip, {super.key});
   final Itinerary trip;
@@ -68,7 +72,7 @@ class _Timeline extends StatelessWidget {
               Semantics(
                 liveRegion: true,
                 label: 'Total fare',
-                child: Text(trip.total.toString(), style: fare),
+                child: Text(_dollars(trip.total), style: fare),
               ),
               Text(
                 stops == 0
@@ -102,7 +106,7 @@ class _Timeline extends StatelessWidget {
                       child: Align(
                         alignment: Alignment.centerRight,
                         child: Text(
-                          leg.price.toString(),
+                          _dollars(leg.price),
                           textAlign: TextAlign.right,
                           style: fare.copyWith(fontSize: 18),
                         ),

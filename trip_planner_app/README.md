@@ -1,6 +1,6 @@
 # TUI Mobility Hub
 
-Browse the destination cards or type a city into either field and choose a suggestion. The planner compares direct and connecting flights as soon as both cities are selected. The numbered stops in the timeline match the map. Fares have no currency symbol because the API does not specify a currency.
+Browse the destination cards or type a city into either field and choose a suggestion. The planner compares direct and connecting flights as soon as both cities are selected. The numbered stops in the timeline match the map. Pinch the map or use the − and + buttons beside **Route map** to zoom out and in. The total and each leg show the API amounts in dollars without currency conversion.
 
 ## Run
 
@@ -16,11 +16,11 @@ Run the following commands in this project. Choose a target from `flutter device
 ```sh
 flutter pub get
 flutter run
-# Android emulator
-flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8000
 ```
 
-The iOS simulator, desktop and web default to `http://localhost:8000`. On a physical device use the computer's LAN address on the same Wi-Fi. The compile-time address controls JSON and relative SVG URLs. Android allows local HTTP in debug builds. Use HTTPS for deployment. OpenStreetMap tiles need internet access. If they fail, the complete text itinerary remains available.
+Android defaults to `http://10.0.2.2:8000`, which reaches the computer's localhost from the Android emulator. The iOS simulator, desktop and web default to `http://localhost:8000`. To check connectivity, open the corresponding address with `/health` appended in the device browser.
+
+On a physical device, use the computer's LAN address on the same Wi-Fi, for example `flutter run --dart-define=API_BASE_URL=http://192.168.1.10:8000`. The override controls JSON and relative SVG URLs. Android allows local HTTP in debug builds. Use HTTPS for deployment. OpenStreetMap tiles need internet access. If they fail, the complete text itinerary remains available.
 
 ## Design
 
@@ -42,16 +42,18 @@ The graph is in memory and searches run synchronously for this small dataset. Fo
 dart format --output=none --set-exit-if-changed lib test integration_test
 flutter analyze
 flutter test
-# Optional, with the supplied service and an iOS simulator running
-flutter test integration_test/live_test.dart -d <simulator-id>
+# Optional, with the supplied service and an emulator or simulator running
+flutter test integration_test/live_test.dart -d <device-id>
 ```
 
-On macOS with Flutter 3.50.3 and Dart 3.14.3, formatting passed, the analyzer found no issues and **47 offline tests passed**. These include 900 seeded ordered-pair comparisons against exhaustive search, fake API responses, delayed requests, retries, fake SVGs and tiles, keyboard submission, labeled touch targets, coordinate-only camera refits, 320/390/900 px layouts at double text size and four screenshot comparisons. Goldens load Roboto and Material Icons from the Flutter SDK.
+On macOS with Flutter 3.50.3 and Dart 3.14.3, formatting passed, the analyzer found no issues and **49 offline tests passed**. These include platform-specific API defaults, 900 seeded ordered-pair comparisons against exhaustive search, fake API responses, delayed requests, retries, fake SVGs and tiles, keyboard submission, labeled touch targets, zoom buttons and gestures, coordinate-only camera refits, 320/390/900 px layouts at double text size and four screenshot comparisons. Goldens load Roboto and Material Icons from the Flutter SDK.
 
-The iPhone 17 Pro Max simulator used the default URL. The live test exercises connection refusal and Retry, artwork, a decoded map tile, 36 reachable pairs out of 42, and the five reference searches. London to Cape Town totals 520 via Tokyo and Sydney. Porto to London is unreachable.
+The live test passed on the Pixel 10 Pro XL emulator and iPhone 17 Pro Max simulator using their respective default URLs. It exercises connection refusal and Retry, artwork, a decoded map tile, 36 reachable pairs out of 42, and the five reference searches. London to Cape Town totals $520 via Tokyo and Sydney. Porto to London is unreachable.
 
 ### Test log
 
 The staged parser and routing suite had five passes and one failure caused by mixed package and relative imports for an exception. A pre-migration widget test captured card selection, fare refresh and swap. New regression tests exposed a tablet overflow, an image retry returning a Future from setState, and a fare of 0.300000000000000001 rounded to 0.3 by JSON decoding. Fixed with bounded dividers, a synchronous state update and raw decimal token preservation. A Pixel emulator also exposed zero-width startup constraints. A regression test now covers deferring the carousel until the first usable viewport.
 
-The Android build uses Gradle 9.4.1 and Android Gradle Plugin 9.2.1. It keeps Kotlin plugin compatibility enabled for the locked url_launcher_android dependency. Flutter warns that a future SDK will require newer Gradle tooling and built-in Kotlin.
+The Android build uses Gradle 9.5.0 and Android Gradle Plugin 9.3.1 with built-in Kotlin.
+
+The iOS build uses Swift Package Manager for all Flutter plugins. Run `flutter pub get` before opening `ios/Runner.xcworkspace` in Xcode.

@@ -405,15 +405,6 @@
       ]
     },
     {
-      "name": "url_launcher_android",
-      "version": "6.3.30",
-      "dependencies": [
-        "flutter",
-        "meta",
-        "url_launcher_platform_interface"
-      ]
-    },
-    {
       "name": "intl",
       "version": "0.20.3",
       "dependencies": [
@@ -1170,6 +1161,15 @@
         "collection",
         "meta",
         "pub_semver"
+      ]
+    },
+    {
+      "name": "url_launcher_android",
+      "version": "6.3.35",
+      "dependencies": [
+        "flutter",
+        "meta",
+        "url_launcher_platform_interface"
       ]
     }
   ],

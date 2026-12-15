@@ -21,13 +21,13 @@ In a second terminal, verify `GET /health`, `GET /connections`, `GET /cities` an
 | Target | Value of `API_BASE_URL` |
 | --- | --- |
 | iOS simulator, desktop or web | `http://localhost:8000` (default) |
-| Android emulator | `http://10.0.2.2:8000` |
+| Android emulator | `http://10.0.2.2:8000` (Android default) |
 | Physical device on the same Wi-Fi | `http://<computer-LAN-IP>:8000` |
 
 Read the value once with `String.fromEnvironment`. Use it for both JSON requests and images. Check Android network permission and scope any local HTTP exception to debug builds. With the Android emulator selected, run this command from the app directory.
 
 ```sh
-flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8000
+flutter run
 ```
 
 ## 2. Keep responsibilities clear
@@ -84,7 +84,7 @@ Use **Dijkstra's algorithm** on a directed graph with nonnegative fares. The opt
 
 With **V** cities and **E** flights, graph construction takes O(V + E). A binary heap allowing stale entries gives O(V + E log(E + 1)) worst-case time per search including initialization and O(V + E) total space. The extra heap entries simplify updates. Reject negative fares at the data boundary.
 
-**Decisions where the brief is silent.** Ask for different cities on identical selections. Display numeric fares without assuming a currency, since the API supplies none. Use exact decimal fare arithmetic or a common integer scale derived from the input prices. Compare before display rounding and test fractional totals.
+**Fare display and calculation.** Ask for different cities on identical selections. Display the total and each leg in dollars with a `$` prefix. Keep the API amounts unchanged. Use exact decimal fare arithmetic or a common integer scale derived from the input prices. Compare before display rounding and test fractional totals.
 
 | Test fixture | Expected result |
 | --- | --- |

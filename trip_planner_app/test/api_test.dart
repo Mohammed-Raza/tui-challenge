@@ -1,11 +1,13 @@
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:trip_planner_app/core/api.dart';
 import 'package:trip_planner_app/core/load.dart';
 import 'package:trip_planner_app/features/destinations/data/catalog.dart';
 import 'package:trip_planner_app/features/route_planner/data/connections.dart';
+import 'package:trip_planner_app/main.dart' show baseUrl;
 
 const row = {
   'from': ' A ',
@@ -17,6 +19,26 @@ const row = {
   },
 };
 void main() {
+  test('the local API address follows the platform unless overridden', () {
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    expect(
+      baseUrl,
+      const String.fromEnvironment(
+        'API_BASE_URL',
+        defaultValue: kIsWeb ? 'http://localhost:8000' : 'http://10.0.2.2:8000',
+      ),
+    );
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    expect(
+      baseUrl,
+      const String.fromEnvironment(
+        'API_BASE_URL',
+        defaultValue: 'http://localhost:8000',
+      ),
+    );
+  });
+
   late Api api;
   Object? body;
   int code = 200;
